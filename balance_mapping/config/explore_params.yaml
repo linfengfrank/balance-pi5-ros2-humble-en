@@ -1,0 +1,14 @@
+# balance_mapping/config/explore_params.yaml
+explore_node:
+  ros__parameters:
+    robot_base_frame: "base_footprint"
+    costmap_topic: "/global_costmap/costmap"
+    costmap_updates_topic: "/global_costmap/costmap_updates"
+    visualize: true
+    planner_frequency: 0.2        # Target replanning frequency (Hz)
+    progress_timeout: 15.0         # Change to a new target after the robot has been stuck for this many seconds
+    potential_scale: 3.0           # Weight: prioritize distance
+    orientation_scale: 0.0         # Weight: prioritize direction
+    gain_scale: 2.0                # Weight: prioritize the size of the unknown area to explore
+    transform_tolerance: 0.3
+    min_frontier_size: 0.12         # Minimum frontier width (meters) required for a valid target

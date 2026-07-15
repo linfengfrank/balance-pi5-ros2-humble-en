@@ -29,8 +29,8 @@ slam_toolbox:
     # 4. Scan-matching and keyframe parameters
     use_scan_matching: true          # Whether scan matching is enabled
     use_scan_barycenter: true        # Use the centroid of the LiDAR point cloud as the initial matching position
-    minimum_travel_distance: 0.25     # Minimum translation between keyframes 
-    minimum_travel_heading: 0.35      # Minimum rotation between keyframes (radians))
+    minimum_travel_distance: 0.1     # Minimum translation between keyframes (0.25)
+    minimum_travel_heading: 0.1      # Minimum rotation between keyframes (radians)) (0.35)
     scan_buffer_size: 10             # Historical scan-buffer size used for scan matching
     scan_buffer_maximum_scan_distance: 10.0  # Maximum scan-matching distance
     link_match_minimum_response_fine: 0.1    # Minimum matching response between keyframes

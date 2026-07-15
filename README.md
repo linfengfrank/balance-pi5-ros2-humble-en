@@ -18,7 +18,7 @@ A Two-Wheel Self-Balancing Robot with Edge AI - Codes on Raspberry pi 5
   - IMU: MPU6050 Six-Axis Sensor
   - Motors: 2x WheelTec MG513
 - **ROS Upper Computer**: Raspberry Pi 5 (8GB RAM)
-- **LiDAR**: LSLIDAR N10P
+- **LiDAR**: LSLIDAR N10
 - **RGB Camera**: WheelTec C100 USB Camera
 
 ---

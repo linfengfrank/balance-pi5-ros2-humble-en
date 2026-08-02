@@ -13,7 +13,7 @@ slam_toolbox:
     odom_frame: "odom_combined"
     map_frame: "map"
     base_frame: "base_footprint"
-    scan_topic: "/scan"
+    scan_topic: "/scan_fixed"
     mode: "mapping" 
 
     # 3. Basic parameters

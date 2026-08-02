@@ -96,10 +96,11 @@ BalanceRobot::BalanceRobot()
         stm32_serial_.open();
         // Immediately release DTR and RTS so they no longer control BOOT0 and NRST
         if (stm32_serial_.isOpen()) {
-            stm32_serial_.setDTR(false);
-            stm32_serial_.setRTS(false);
-            RCLCPP_INFO(this->get_logger(), "Serial port opened. DTR & RTS released.");
-        }
+            //stm32_serial_.setDTR(false);
+            //stm32_serial_.setRTS(false);
+            //RCLCPP_INFO(this->get_logger(), "Serial port opened. DTR & RTS released.");
+              RCLCPP_INFO(this->get_logger(),"Serial port opened.");
+	}
     } 
     catch (serial::IOException& e) {
         RCLCPP_ERROR(this->get_logger(), "balance_robot_base can not open serial port: %s", usart_port_name_.c_str());

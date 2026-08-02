@@ -1,1 +1,25 @@
 .vscode/
+
+# ROS 2 / colcon generated directories
+build/
+install/
+log/
+
+# Generated directories inside packages
+**/build/
+**/install/
+**/log/
+
+# Backup files
+*.backup
+*.bak
+*~
+backup/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Editor files
+.vscode/
+.idea/

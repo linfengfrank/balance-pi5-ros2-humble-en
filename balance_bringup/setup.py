@@ -55,6 +55,10 @@ setup(
     tests_require=['pytest'],
 
     entry_points={
-        'console_scripts': [],
+        'console_scripts': [
+            (
+                'continuous_waypoint_loop = balance_bringup.continuous_waypoint_loop:main'
+            ),
+        ],
     },
 )

@@ -11,7 +11,7 @@ find_package(rclcpp REQUIRED)
 find_package(slam_toolbox REQUIRED)
 find_package(nav2_msgs REQUIRED)
 
-install(DIRECTORY launch config
+install(DIRECTORY launch config maps
   DESTINATION share/${PROJECT_NAME})
 
 install(

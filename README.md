@@ -59,7 +59,7 @@ Three image files are provided here:
 | **Raspberry Pi 5 OS + ROS2 Humble Pure Version**<br>`pi5_os_ros2_humble_pure_64gb.img.gz` | **64 GB** | Contains only clean Raspberry Pi OS (64-bit) and ROS2 Humble Docker container basic environment. **No balance car source code and dependencies**, suitable for deep customization development after unboxing. | [Google Drive](https://drive.google.com/file/d/1Wm0iBsKWKZjdsY2E6NWmJQsd54JVXIZP/view?usp=sharing) |
 | **Raspberry Pi 5 OS + Balance Car Complete Version (Final)**<br>`pi5_os_ros2_balance_final_64gb.img.gz` | **64 GB** | Contains complete self-balancing cart ROS2 software packages and dependencies for this project. **Works out of the box**, no additional configuration needed, suitable for direct deployment and operation. | [Google Drive](https://drive.google.com/file/d/1Ztdrhbwqs3eRjeX2pSSa6zOp3crAe3jX/view?usp=sharing) |
 | **Raspberry Pi 5 OS + Balance Car Complete Version (Development)**<br>`pi5_os_ros2_balance_dev_128gb.img.gz` | **128 GB** | Provides ample storage space, contains complete balance car software packages and dependencies for this project, suitable for direct deployment and secondary development on Raspberry Pi. | [Google Drive](https://drive.google.com/file/d/1zl_Hebgrv-8edxVrnB0oV0Z2cl5LCXRU/view?usp=sharing) |
-| **Raspberry Pi 5 OS + Balance Car Complete Version (Compiled for EE3033)**<br>`pi5_os_ros2_balance_final_64gb.img.gz` | **64 GB** | Contains complete self-balancing cart ROS2 software packages and dependencies for this project. **Works out of the box**, no additional configuration needed, suitable for direct deployment and operation. | [Google Drive](https://drive.google.com/file/d/18KGzGsRUtuQl0qdru07YQ4MMpClEeui0/view?usp=sharing) [STM32 Firmware](https://drive.google.com/file/d/1vex7_Uy8KsxMFKKWqmUoMfnjop7dzseS/view?usp=sharing)|
+| **Raspberry Pi 5 OS + Balance Car Complete Version (Compiled for EE3033)**<br>`pi5_os_ros2_balance_final_64gb.img.gz` | **64 GB** | Contains complete self-balancing cart ROS2 software packages and dependencies for this project. **Works out of the box**, no additional configuration needed, suitable for direct deployment and operation. | [Google Drive](https://drive.google.com/file/d/18KGzGsRUtuQl0qdru07YQ4MMpClEeui0/view?usp=sharing)  |
 
 **Note:** It is recommended to use the official **Raspberry Pi Imager** tool to flash the image.
 
@@ -71,6 +71,17 @@ chmod +x src/setup_env.sh
 ./src/setup_env.sh
 pip3 install -r src/requirements.txt
 ```
+
+#### STM32 Firmware for EE3033
+
+The following STM32 firmware is designed for use with the  
+**Raspberry Pi 5 OS + Balance Car Complete Version (Compiled for EE3033)**.
+
+| Firmware | Target Hardware | Description | Download |
+|---|---|---|---|
+| **EE3033 Balance Car STM32 Firmware** | STM32 balance-car controller | Precompiled STM32 firmware compatible with the EE3033 Raspberry Pi 5 image. | [Download STM32 Firmware](YOUR_STM32_FIRMWARE_LINK) |
+
+> **Important:** Use this STM32 firmware together with the EE3033 Raspberry Pi 5 image to ensure software and communication-protocol compatibility.
 
 ### Common Configuration for All Images
 

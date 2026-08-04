@@ -157,10 +157,14 @@ def generate_launch_description():
             'frame_id': 'map',
             'repeat_delay': 1.0,
             'waypoints_xy': [
-                0.50, 0.20,   # waypoint 1: x, y
-                1.50, 0.20,   # waypoint 2: x, y
-                1.50, 1.00,   # waypoint 3: x, y
-                0.50, 1.00,   # waypoint 4: x, y
+                0.06, -0.00,   # waypoint 1: x, y
+                #0.66, 0.10,   # waypoint 2: x, y
+                #0.73, 0.49,
+                1.37, 1.24,   # waypoint 3: x, y
+                1.97, 0.70,   # waypoint 4: x, y
+                1.37, 1.24,   # waypoint 3: x, y
+                #0.73, 0.60,
+                #0.66, 0.10,   # waypoint 2: x, y
             ],
         }],
     )

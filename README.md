@@ -79,7 +79,7 @@ The following STM32 firmware is designed for use with the
 
 | Firmware | Target Hardware | Description | Download |
 |---|---|---|---|
-| **EE3033 Balance Car STM32 Firmware** | STM32 balance-car controller | Precompiled STM32 firmware compatible with the EE3033 Raspberry Pi 5 image. | [Download STM32 Firmware](YOUR_STM32_FIRMWARE_LINK) |
+| **EE3033 Balance Car STM32 Firmware** | STM32 balance-car controller | Precompiled STM32 firmware compatible with the EE3033 Raspberry Pi 5 image. | [Download STM32 Firmware](https://drive.google.com/file/d/1JLcWjwAlCZ2smgtdbEqrrTphuf0mh1_G/view?usp=drive_link) |
 
 > **Important:** Use this STM32 firmware together with the EE3033 Raspberry Pi 5 image to ensure software and communication-protocol compatibility.
 

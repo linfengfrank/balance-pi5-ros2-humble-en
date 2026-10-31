@@ -1,0 +1,20 @@
+uwb_localizer:
+  ros__parameters:
+    uwb_topic: /nlink_linktrack_nodeframe2
+    odom_topic: /odom
+    map_frame: map
+    odom_frame: odom_combined
+    base_frame: base_footprint
+    # Calibrate anchor frame into map frame, in metres and radians
+    map_x_offset: 0.0
+    map_y_offset: 0.0
+    map_yaw_offset: 0.0
+    # Tag offset relative to base_footprint (metres)
+    tag_x: 0.0
+    tag_y: 0.0
+    max_eop: 1.0
+    reject_default: true
+    alpha: 0.15
+    max_position_jump: 0.75
+    max_age_sec: 0.6
+    position_std: 0.25

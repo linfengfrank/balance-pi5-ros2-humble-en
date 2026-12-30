@@ -25,7 +25,7 @@ class PIDWindow:
         connection.pack(fill='x', pady=12)
         ttk.Label(connection, text='Serial port:').pack(side='left')
         self.port = ttk.Combobox(connection, width=28, values=self.ports())
-        self.port.set('/dev/ttyUSB0')
+        self.port.set('/dev/ttyACM0')
         self.port.pack(side='left', padx=8)
         self.connection_button = ttk.Button(connection, text='Connect', command=self.connect)
         self.connection_button.pack(side='left')

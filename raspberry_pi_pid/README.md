@@ -17,8 +17,9 @@ With a USB-to-UART adapter whose signal levels are **3.3 V TTL**:
 | RX | PA9 / USART1_TX |
 | GND | GND |
 
-Plug the adapter into the Pi USB port. The example device is `/dev/ttyUSB0`;
-use the actual adapter device, preferably its stable `/dev/serial/by-id/...` path.
+Plug the adapter into the Pi USB port. This setup uses `/dev/ttyACM0`; some
+USB-to-UART adapters may instead appear as `/dev/ttyUSB0`. Use the actual adapter
+device, preferably its stable `/dev/serial/by-id/...` path.
 Use the board's normal power supply; leave adapter VCC disconnected.
 Check the board connector labels/schematic to locate PA9 and PA10: the source
 identifies MCU pins, not physical connector positions. Do not connect RS-232 or 5 V signals.
@@ -35,10 +36,10 @@ and writers first. This client sends no motor-enable or movement commands.
 
 ## Install and use
 
-Copy this folder to the Pi, then open a terminal in it. The setup script handles
-the system venv package, creates the local `.venv`, and installs the Python
-requirements. Run it once (as root in a container, or as a regular user with
-`sudo`):
+Copy this folder to the Pi, then open a terminal in it. The setup script installs
+the matching system venv package and Tkinter, creates the local `.venv`, and
+installs the Python requirements. Run it once (as root in a container, or as a
+regular user with `sudo`):
 
 ```bash
 cd ~/ros2_ws/src/raspberry_pi_pid
@@ -46,8 +47,9 @@ bash setup_pid_client.sh
 ```
 
 The script chooses the `python3.x-venv` package that matches the installed
-Python version. When it finishes, activate the environment in the current
-terminal and read the parameters:
+Python version. Tkinter is installed as a system package because it supplies
+the desktop GUI toolkit. When setup finishes, activate the environment in the
+current terminal. You can then read the parameters from the command line:
 
 ```bash
 source .venv/bin/activate
@@ -56,11 +58,11 @@ python wheeltec_pid.py --port /dev/ttyACM0 get
 
 Use the actual serial port for your STM32 adapter. The activation command must
 be run in each new terminal before using the client or GUI. If you prefer to
-set up the environment manually, use:
+set up the environment manually, install both system packages:
 
 ```bash
 sudo apt update
-sudo apt install -y python3.10-venv  # Ubuntu 22.04 / Python 3.10; omit sudo as root
+sudo apt install -y python3.10-venv python3-tk  # Ubuntu 22.04 / Python 3.10; omit sudo as root
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -76,16 +78,16 @@ The examples below demonstrate syntax; they are not tuned recommendations.
 
 ```bash
 # Change RAM values, with readback verification:
-python wheeltec_pid.py --port /dev/ttyUSB0 set balance_kp 27000
-python wheeltec_pid.py --port /dev/ttyUSB0 set balance_kd 110
-python wheeltec_pid.py --port /dev/ttyUSB0 set velocity_kp 400
-python wheeltec_pid.py --port /dev/ttyUSB0 set velocity_ki 2
+python wheeltec_pid.py --port /dev/ttyACM0 set balance_kp 27000
+python wheeltec_pid.py --port /dev/ttyACM0 set balance_kd 110
+python wheeltec_pid.py --port /dev/ttyACM0 set velocity_kp 400
+python wheeltec_pid.py --port /dev/ttyACM0 set velocity_ki 2
 
 # Explicitly save all current parameters to flash:
-python wheeltec_pid.py --port /dev/ttyUSB0 save
+python wheeltec_pid.py --port /dev/ttyACM0 save
 
 # Reload flash values, discarding unsaved changes:
-python wheeltec_pid.py --port /dev/ttyUSB0 reload
+python wheeltec_pid.py --port /dev/ttyACM0 reload
 ```
 
 Saving disables interrupts during flash programming in this firmware and can
@@ -100,14 +102,21 @@ before retrying. This program deliberately does not automatically retry writes.
 
 ## Simple desktop GUI
 
-The GUI needs a graphical Raspberry Pi desktop (or a configured remote desktop).
-Install Tkinter through Raspberry Pi OS, then launch using the same environment:
+The GUI needs a graphical Raspberry Pi desktop. If you view the Pi with TigerVNC,
+open a terminal inside that remote desktop session so the window appears there.
+After running the setup script and activating `.venv`, launch the GUI:
 
 ```bash
-sudo apt install python3-tk
 source .venv/bin/activate
 python pid_gui.py
 ```
+
+The setup script installs Tkinter automatically. It prepares the command-line
+client and GUI dependencies, but does not open the GUI during setup. Run
+`python pid_gui.py` whenever you want to start the GUI. In the GUI, select or
+type the actual serial device connected to STM32 USART1. The GUI defaults to
+`/dev/ttyACM0`; if your adapter uses another device, choose it from the list or
+enter its path, preferably a stable path under `/dev/serial/by-id/`.
 
 1. Select or type the serial port and click **Connect**. This reads board values.
 2. Edit a **New value**, then click that row's **Apply**. The **On board** column
@@ -157,7 +166,7 @@ all three PID terms.
 ```python
 from wheeltec_pid import WheeltecPID
 
-with WheeltecPID('/dev/ttyUSB0') as board:
+with WheeltecPID('/dev/ttyACM0') as board:
     original = board.get()
     print(original)
     print(board.set('velocity_ki', 2))

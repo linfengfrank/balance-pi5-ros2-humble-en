@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Set up the Python environment for wheeltec_pid.py and pid_gui.py.
+# Set up the Python environment and Tkinter for wheeltec_pid.py and pid_gui.py.
 # Run this script from any directory; it installs the environment beside itself.
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,17 +20,17 @@ fi
 PYTHON_VERSION="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 VENV_PACKAGE="python${PYTHON_VERSION}-venv"
 
-echo "Installing ${VENV_PACKAGE} for Python ${PYTHON_VERSION}..."
+echo "Installing ${VENV_PACKAGE}, python3-tk, and Python ${PYTHON_VERSION} support..."
 if [[ "${EUID}" -eq 0 ]]; then
     apt-get update
-    apt-get install -y "$VENV_PACKAGE"
+    apt-get install -y "$VENV_PACKAGE" python3-tk
 else
     if ! command -v sudo >/dev/null 2>&1; then
         echo "Error: run as root or install sudo to install ${VENV_PACKAGE}." >&2
         exit 1
     fi
     sudo apt-get update
-    sudo apt-get install -y "$VENV_PACKAGE"
+    sudo apt-get install -y "$VENV_PACKAGE" python3-tk
 fi
 
 echo "Creating or updating the virtual environment..."
@@ -42,6 +42,8 @@ echo "Installing Python requirements..."
 echo
 echo "Setup complete. Activate the environment in your current shell with:"
 echo "  source \"${SCRIPT_DIR}/.venv/bin/activate\""
-echo "Then read the STM32 parameters with:"
+echo "Read the STM32 parameters with:"
 echo "  python wheeltec_pid.py --port /dev/ttyACM0 get"
-echo "Replace /dev/ttyACM0 with the port connected to the STM32 USART1 adapter."
+echo "Or launch the desktop GUI with:"
+echo "  python pid_gui.py"
+echo "Replace /dev/ttyACM0 in the command with the port connected to the STM32 USART1 adapter."

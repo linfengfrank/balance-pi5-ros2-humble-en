@@ -1,15 +1,26 @@
-# Raspberry Pi PID interface for this WHEELTEC firmware
+# Raspberry Pi PID Tuning Interface for the WHEELTEC Balance Car
 
-This client matches the source in `C:/stm32/V1/wheeltec-stm32-bare.rar`.
-No STM32 modification is required **if that firmware is already flashed on the board**.
-The archive alone does not establish which firmware your board currently runs.
+This folder contains a Python command-line client and a desktop GUI for reading and changing PID-related parameters in the WHEELTEC STM32 firmware. The client communicates over STM32 USART1. It does not issue motor-enable or movement commands.
 
-## Connection
+This guide is for EE3033 tutors and lecturers. The protocol and controller notes below match the WHEELTEC source paired with this client. Check the firmware currently flashed on each car before using the instructions on another board or firmware revision.
 
-Use STM32 **USART1, 115200 baud, 8 data bits, no parity, 1 stop bit**, no flow control.
-Do not use USART3 (the Bluetooth/app port at 9600 baud) for this client.
+## Safety and tuning practice
 
-With a USB-to-UART adapter whose signal levels are **3.3 V TTL**:
+Before connecting or changing parameters:
+
+- Secure the car on a stable stand with both wheels clear of the floor. Keep hands, cables, and loose items away from the wheels.
+- Keep the car supported and motor operation disabled when saving parameters to flash. A changed gain takes effect in RAM immediately, and flash programming can interrupt balancing.
+- Stop ROS nodes and other applications that use the STM32 serial port. Only one process should own the port at a time.
+- Read and record the existing values before tuning. Record the car ID, firmware version, operating mode, date, parameter, old and new values, and observed response.
+- Change one parameter at a time in small increments. Observe the response, read the values back, and restore the recorded baseline if behavior becomes unstable. The values in this README are examples, not universal tuning recommendations.
+
+For initial checks, tune the balance loop first, then assess velocity behavior, then turn behavior. Tune distance parameters only after confirming the active firmware mode uses them.
+
+## Serial connection
+
+Use STM32 **USART1, 115200 baud, 8 data bits, no parity, 1 stop bit**, with no flow control. Do not use USART3, which is the Bluetooth/app port at 9600 baud.
+
+With a USB-to-UART adapter using **3.3 V TTL** signals:
 
 | Adapter | STM32 |
 |---|---|
@@ -17,150 +28,169 @@ With a USB-to-UART adapter whose signal levels are **3.3 V TTL**:
 | RX | PA9 / USART1_TX |
 | GND | GND |
 
-Plug the adapter into the Pi USB port. The example device is `/dev/ttyUSB0`;
-use the actual adapter device, preferably its stable `/dev/serial/by-id/...` path.
-Use the board's normal power supply; leave adapter VCC disconnected.
-Check the board connector labels/schematic to locate PA9 and PA10: the source
-identifies MCU pins, not physical connector positions. Do not connect RS-232 or 5 V signals.
+Connect the adapter to a Pi USB port. Leave adapter VCC disconnected and use the car's normal power supply. Check the board connector labels or schematic to locate PA9 and PA10; the firmware source identifies MCU pins, not connector positions. Do not connect RS-232 or 5 V signals.
 
-Alternatively, with the Pi GPIO UART explicitly configured on GPIO14/15:
-Pi physical pin 8 (GPIO14/TX) goes to STM32 PA10; physical pin 10 (GPIO15/RX)
-goes to PA9; physical pin 6 goes to GND. Enable the serial hardware and disable
-the serial login console using `sudo raspi-config`, then reboot. UART mapping
-depends on Pi model, especially Pi 5: confirm the GPIO UART device before using
-`--port /dev/serial0`; that alias is not universally the 40-pin-header UART.
+Find the device name on the Pi or in the container:
 
-Only this program should own the port while tuning. Stop ROS/other serial readers
-and writers first. This client sends no motor-enable or movement commands.
+```bash
+ls -l /dev/serial/by-id/ /dev/ttyUSB* /dev/ttyACM*
+```
 
-## Install and use
+The adapter may appear as `/dev/ttyUSB0` or `/dev/ttyACM0`. On one tested car, the client successfully read the STM32 on `/dev/ttyACM0`; other cars or adapters may use a different port. Prefer the matching `/dev/serial/by-id/...` path after identifying the correct adapter. If the device exists on the Pi host but not in Docker, recreate the container with that device mapped, for example:
 
-Copy this folder to the Pi, then open a terminal in it:
+```bash
+docker run --device=/dev/ttyACM0:/dev/ttyACM0 ...
+```
+
+Alternatively, with the Pi GPIO UART explicitly configured on GPIO14/15, physical pin 8 (GPIO14/TX) goes to STM32 PA10, physical pin 10 (GPIO15/RX) goes to PA9, and physical pin 6 goes to GND. Enable the serial hardware and disable the serial login console using `sudo raspi-config`, then reboot. UART mapping depends on Pi model, especially Pi 5; verify the device before using `/dev/serial0` because that alias is not universally the 40-pin-header UART.
+
+If access is denied for a normal Linux user, add that user to the serial device group, usually `dialout`, then log out and back in:
+
+```bash
+sudo usermod -aG dialout "$USER"
+```
+
+## Install the Python client
+
+On Ubuntu or Raspberry Pi OS, install the venv package matching the system Python version if `python3 -m venv` reports that `ensurepip` is unavailable. For Ubuntu 22.04 / Python 3.10:
+
+```bash
+sudo apt update
+sudo apt install -y python3.10-venv
+```
+
+Inside a Docker container running as root, omit `sudo`. If another Python version is installed, use the matching `python3.x-venv` package. If an incomplete `.venv` directory was created, remove it and recreate it after installing the package.
+
+From this directory:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python wheeltec_pid.py --port /dev/ttyUSB0 get
+python wheeltec_pid.py --port /dev/ttyACM0 get
 ```
 
-If access is denied, add your user to the serial device's group (usually
-`sudo usermod -aG dialout "$USER"`), then log out and back in.
+Substitute the correct port for the STM32 adapter. `get` reads the values currently active in STM32 RAM and does not change them.
 
-Support the car securely with its wheels clear before initial communication and
-parameter changes. A changed gain affects the control loop immediately. Start
-from the board's existing values and change one parameter by a small amount.
-The examples below demonstrate syntax; they are not tuned recommendations.
+## Command-line operations
+
+Read parameters:
 
 ```bash
-# Change RAM values, with readback verification:
-python wheeltec_pid.py --port /dev/ttyUSB0 set balance_kp 27000
-python wheeltec_pid.py --port /dev/ttyUSB0 set balance_kd 110
-python wheeltec_pid.py --port /dev/ttyUSB0 set velocity_kp 400
-python wheeltec_pid.py --port /dev/ttyUSB0 set velocity_ki 2
-
-# Explicitly save all current parameters to flash:
-python wheeltec_pid.py --port /dev/ttyUSB0 save
-
-# Reload flash values, discarding unsaved changes:
-python wheeltec_pid.py --port /dev/ttyUSB0 reload
+python wheeltec_pid.py --port /dev/ttyACM0 get
 ```
 
-Saving disables interrupts during flash programming in this firmware and can
-interrupt balancing. Save only with the car supported/motors disabled. Avoid
-repeated saves during tuning. The firmware ignores the flash-save return status
-and replies with RAM values; a SAVE reply is not proof of persistence. Record
-the values before saving, then use `reload` and compare them, or power-cycle
-while supported and use `get` again.
-
-On timeout, a write may already have applied. Check wiring and read with `get`
-before retrying. This program deliberately does not automatically retry writes.
-
-## Simple desktop GUI
-
-The GUI needs a graphical Raspberry Pi desktop (or a configured remote desktop).
-Install Tkinter through Raspberry Pi OS, then launch using the same environment:
+Change one parameter in RAM. Replace `INTEGER_VALUE` with the approved integer value for that parameter:
 
 ```bash
-sudo apt install python3-tk
+python wheeltec_pid.py --port /dev/ttyACM0 set PARAMETER_NAME INTEGER_VALUE
+```
+
+For example, the following command writes the value `400` to `velocity_kp`; it is a syntax example, not a tuning recommendation:
+
+```bash
+python wheeltec_pid.py --port /dev/ttyACM0 set velocity_kp 400
+```
+
+The client reads back the board values after each `set` and checks the requested value. If a write times out, do not immediately repeat it because it may already have applied. Run `get` first.
+
+Save the current RAM parameters to flash and verify that they persisted:
+
+```bash
+python wheeltec_pid.py --port /dev/ttyACM0 save
+python wheeltec_pid.py --port /dev/ttyACM0 reload
+python wheeltec_pid.py --port /dev/ttyACM0 get
+```
+
+`save` writes the current RAM values to flash. This firmware returns RAM values in its reply but does not confirm that flash programming succeeded. `reload` copies saved flash values into RAM and discards unsaved changes. Therefore, `save` followed by `get` only confirms the active RAM values; `save`, `reload`, then `get` checks whether the saved values can be loaded back. Save only while the car is supported and motor operation is disabled. Avoid repeated flash saves during tuning.
+
+## Graphical interface
+
+The GUI is `pid_gui.py` and requires a graphical desktop. A headless ROS 2 Docker container with an empty `DISPLAY` cannot show the window; run the GUI on the Ubuntu desktop or configure display forwarding to the container.
+
+Install Tkinter if needed, activate the virtual environment, and launch:
+
+```bash
+sudo apt install -y python3-tk
 source .venv/bin/activate
 python pid_gui.py
 ```
 
-1. Select or type the serial port and click **Connect**. This reads board values.
-2. Edit a **New value**, then click that row's **Apply**. The **On board** column
-   updates from the firmware reply. Other edits remain available to apply later.
-3. **Read board** refreshes all values and replaces unapplied edits.
-4. **Save to flash** saves the on-board values, not unapplied entry fields.
-5. **Reload saved** loads flash into the board and refreshes the fields.
+1. Select or enter the STM32 serial port and click **Connect**. The GUI reads current board values into **On board**.
+2. Enter a new integer in one row and click **Apply**. Typing a value alone does not send a change.
+3. Click **Read board** to refresh all values. This replaces unapplied entries.
+4. **Save to flash** writes values currently on the board, not unapplied text in the entry fields.
+5. **Reload saved** loads the saved flash values into RAM and refreshes the GUI. Check the values after reloading.
 
-Serial operations run in the background so the window remains responsive.
-Buttons are disabled while a request is pending. If a request fails, use Read
-board before retrying a write. No changes are sent merely by typing in a field.
-The GUI does not enable/disable motors or provide a motor emergency stop.
+Serial operations run in the background so the window remains responsive. If an operation fails, use **Read board** before retrying a write. The GUI does not enable or disable motors and does not provide a motor emergency stop.
 
-GUI validation: Python compilation and a hidden-window construction check passed;
-the five serial client tests also passed. Raspberry Pi display and board hardware
-have not been tested.
+## Parameter meanings and values
 
-## Parameter units
+Enter values in the integer units shown by the client. It handles protocol scaling automatically; do not manually multiply or divide values by 10 before entering them. In the inspected control equations, several gain terms are divided by 100 internally. This is firmware scaling, not an instruction to scale the input again.
 
-Enter integer values in the units of the named STM32 variables. The Python code
-handles the extra wire scaling automatically. The balance and velocity control
-equations also divide gains by 100; do not divide your input by 100.
+The following are values returned by one board during a read. They are a sample record; saved board settings may differ. Source defaults are listed separately in the next table.
 
-| Python name | STM32 default | Protocol ID | Wire multiplier |
+| Parameter | Example board value | Meaning in the inspected firmware |
+|---|---:|---|
+| `balance_kp` | 27000 | Pitch-error proportional action in the balance PD controller. |
+| `balance_kd` | 100 | Pitch gyro-rate damping in the balance PD controller. |
+| `velocity_kp` | 400 | Proportional response to filtered wheel encoder speed error. |
+| `velocity_ki` | 2 | Integral response to encoder error in the velocity PI controller. |
+| `turn_kp` | 4200 | Proportional turn response. |
+| `turn_ki` | 0 | Stored and transmitted, but not used in the inspected `Turn()` equation. |
+| `turn_kd` | 100 | Turn damping from yaw gyro rate; the inspected code enables it when moving forward or backward. |
+| `distance_kp` | 250 | Intended distance-control proportional gain. It is saved/loaded, but was not found in the inspected main balance, velocity, or turn equations. Confirm the mode/build uses it before tuning. |
+| `distance_kd` | 10000 | Intended distance-control derivative gain. Confirm the mode/build uses it before tuning. |
+| `middle_angle` | 2 degrees | Upright pitch reference used by the balance controller; this is not a gain. The client accepts integer degrees. |
+
+Source defaults and protocol details:
+
+| Python name | Source default | Protocol ID | Wire multiplier |
 |---|---:|---:|---:|
-| balance_kp | 27000 | 1 | 1 |
-| balance_kd | 110 | 2 | 1 |
-| velocity_kp | 400 | 3 | 10 |
-| velocity_ki | 2 | 4 | 10 |
-| turn_kp | 4200 | 5 | 10 |
-| turn_ki | 0 | 6 | 10 |
-| turn_kd | 100 | 7 | 10 |
-| distance_kp | 250 | 8 | 1 |
-| distance_kd | 10000 | 9 | 1 |
-| middle_angle | 2 degrees | 10 | 10 |
+| `balance_kp` | 27000 | 1 | 1 |
+| `balance_kd` | 110 | 2 | 1 |
+| `velocity_kp` | 400 | 3 | 10 |
+| `velocity_ki` | 2 | 4 | 10 |
+| `turn_kp` | 4200 | 5 | 10 |
+| `turn_ki` | 0 | 6 | 10 |
+| `turn_kd` | 100 | 7 | 10 |
+| `distance_kp` | 250 | 8 | 1 |
+| `distance_kd` | 10000 | 9 | 1 |
+| `middle_angle` | 2 degrees | 10 | 10 |
 
-Defaults are source defaults; saved board values may differ. `middle_angle` has
-integer-degree resolution in this firmware even though the wire uses tenths.
-The client limits it to -30..30 degrees as an input guard. Gains are limited to
-0..65535 to fit flash storage; this numeric range does not imply stable tuning.
-`turn_ki` is stored/transmitted but is not used in the inspected `Turn()` equation.
-Balance is PD, velocity is PI, and turn is conditional PD; not every loop uses
-all three PID terms.
+Source defaults are not necessarily the saved values on a particular car. The board readback above reported `balance_kd` as 100, while the inspected source default is 110. The client limits `middle_angle` to -30 through 30 degrees and gain fields to 0 through 65535 as input/storage guards; those ranges do not imply stable tuning.
 
-## Use from another Python program
+## Example use from another Python program
 
 ```python
 from wheeltec_pid import WheeltecPID
 
-with WheeltecPID('/dev/ttyUSB0') as board:
+with WheeltecPID('/dev/ttyACM0') as board:
     original = board.get()
     print(original)
-    print(board.set('velocity_ki', 2))
-    # board.save()  # Only after tuning and with the car supported.
+    # Change only after recording the baseline and selecting an approved value.
+    # print(board.set('velocity_ki', 2))
+    # board.save()  # Save only after tuning, with the car supported.
 ```
 
-## Source and protocol evidence
+## Source and protocol notes
 
 - `Src/usart.c`: USART1 configuration and PA9 TX / PA10 RX mapping.
-- `MiniBalance_HARDWARE/USART3/usart3.c`: despite its filename, contains the
-  USART1 byte parser, PID commands, scaling, and reply generation.
-- `MiniBalance_HARDWARE/Flash/bsp_flash.c` and `.h`: defaults, integer flash
-  storage, save/load behavior, and interrupt masking.
-- `MiniBalance/CONTROL/control.c`: actual control equations.
+- `MiniBalance_HARDWARE/USART3/usart3.c`: despite its filename, contains the USART1 byte parser, PID commands, scaling, and reply generation.
+- `MiniBalance_HARDWARE/Flash/bsp_flash.c` and `.h`: defaults, integer flash storage, save/load behavior, and interrupt masking.
+- `MiniBalance/CONTROL/control.c`: balance, velocity, and turn control equations.
 
-Commands have no newline: GET `{P:GET}`, set velocity Kp to 400 `{P:3:4000}`,
-SAVE `{P:SAVE}`, reload `{P:RESET}`. A reply is
-`{P:$:27000:110:4000:20:42000:0:1000:250:10000:20}`.
-The parser handles replies fragmented across reads and ignores surrounding
-binary telemetry. The protocol has no checksum, request IDs, or explicit flash
-status; readback checks help but cannot replace testing on the actual board.
+Commands have no newline: GET `{P:GET}`, set velocity Kp to 400 `{P:3:4000}`, SAVE `{P:SAVE}`, and reload `{P:RESET}`. A reply is `{P:$:27000:110:4000:20:42000:0:1000:250:10000:20}`. The parser handles replies fragmented across reads and ignores surrounding binary telemetry. The protocol has no checksum, request IDs, or explicit flash status; readback checks help but cannot replace testing on the actual board.
 
-Validation: `python -m unittest discover -s . -v` (five mocked-serial tests).
-No Raspberry Pi or STM32 hardware was connected during development.
+## Troubleshooting
+
+- **`/dev/ttyUSB0` does not exist:** check `/dev/ttyACM*` and `/dev/serial/by-id/`; use the port that matches the STM32 adapter.
+- **Port exists on the Pi but not in Docker:** pass it to the container at creation with `--device` or a Compose `devices:` entry.
+- **`ensurepip` is unavailable:** install the `python3.x-venv` package matching the system Python, remove the incomplete `.venv`, and recreate it.
+- **GUI does not open in the container:** check `echo "$DISPLAY"`; if empty, run the GUI on the host desktop or configure display forwarding.
+- **No reply or timeout:** confirm USART1 wiring, 115200 baud, firmware compatibility, the selected port, and that no other process owns it. Use `get` before retrying a write because a timed-out write may have applied.
 
 References:
+
 - https://www.raspberrypi.com/documentation/computers/configuration.html
 - https://pyserial.readthedocs.io/en/latest/pyserial_api.html
